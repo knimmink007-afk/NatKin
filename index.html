@@ -71,8 +71,8 @@ textarea{width:100%;min-height:180px;margin-top:8px;font:inherit;color:inherit;b
 
   <button class="primary" id="copy">คัดลอกสรุปผลส่งเข้า LINE</button>
   <textarea id="out" hidden readonly aria-label="ข้อความสรุป"></textarea>
-  <div class="row"><button id="demo">ใส่ข้อมูลตัวอย่าง</button><button id="reset">ลบข้อมูลทั้งหมด</button></div>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const MAX = 10, KEY = 'dinner-jan2027';
 const DATES = [2,3,9,10,16,17,23,24,30,31].map(d => {
@@ -81,27 +81,25 @@ const DATES = [2,3,9,10,16,17,23,24,30,31].map(d => {
 });
 const ICON = { y:'✓', m:'?', n:'✕' }, TEXT = { y:'ว่าง', m:'ไม่แน่ใจ', n:'ไม่ว่าง' };
 
-/* ===== ชั้นเก็บข้อมูล: ถ้าจะต่อ Firebase/Supabase ให้แก้เฉพาะ Store =====
-   ข้อมูล 1 คน = 1 record: { id, name, votes: { "2027-01-02": "y" | "m" | "n" } } */
-let memory = [], notify = () => {};
-const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return memory; } };
-const write = list => {
-  memory = list;
-  try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {}
-  notify(list);
-};
+/* ===== ชั้นเก็บข้อมูล (Supabase) ===== */
+const db = window.supabase.createClient('https://mudiumyexbhyvsufwppf.supabase.co', 'sb_publishable_K-_EGZmLTgIzLu0DlLclGg_Ew1p5A9P');
+let notify = () => {}, fail = () => {};
 const Store = {
-  subscribe(cb) {               // เรียก cb ทุกครั้งที่ข้อมูลเปลี่ยน
-    notify = cb; cb(read());
-    addEventListener('storage', () => cb(read()));
+  async load() {
+    const { data, error } = await db.from('people').select('id,name,votes').order('created_at');
+    if (error) return fail(error);
+    notify(data);
+  },
+  subscribe(cb, onError) {
+    notify = cb; fail = onError; this.load();
+    db.channel('people').on('postgres_changes', { event: '*', schema: 'public', table: 'people' }, () => this.load()).subscribe();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.load(); });
   },
   async save(p) {
-    const list = read(), i = list.findIndex(x => x.id === p.id);
-    i < 0 ? list.push(p) : list[i] = p;
-    write(list);
-  },
-  async remove(id) { write(read().filter(x => x.id !== id)); },
-  async replaceAll(list) { write(list); }
+    const { error } = await db.from('people').upsert(p);
+    if (error) throw error;
+    await this.load();
+  }
 };
 
 const $ = id => document.getElementById(id);
@@ -167,7 +165,6 @@ const say = t => $('msg').textContent = t;
 
 $('save').onclick = async () => {
   const name = $('name').value.trim();
-  people = read();
   if (!name) { say('กรุณาใส่ชื่อก่อนบันทึก'); return $('name').focus(); }
   if (people.some(p => p.id !== editing && p.name.toLowerCase() === name.toLowerCase()))
     return say('มีชื่อนี้แล้ว ถ้าเป็นคุณให้กดชื่อที่ "แก้ไขคำตอบ" หรือใช้ชื่ออื่น');
@@ -175,7 +172,7 @@ $('save').onclick = async () => {
   try {
     await Store.save({ id: editing || Date.now().toString(36) + Math.random().toString(36).slice(2), name, votes: { ...draft } });
     resetForm(); say(`บันทึกของ ${name} แล้ว`);
-  } catch { say('บันทึกไม่สำเร็จ ลองกดอีกครั้ง'); }
+  } catch (e) { say(e.code === '23505' ? 'มีชื่อนี้แล้ว ใช้ชื่ออื่น หรือกดแก้ไขชื่อเดิม' : 'บันทึกไม่สำเร็จ: ' + e.message); }
 };
 $('cancel').onclick = () => { resetForm(); say(''); };
 document.querySelectorAll('[data-all]').forEach(b => b.onclick = () => {
@@ -194,26 +191,9 @@ $('copy').onclick = async () => {
   setTimeout(() => $('copy').textContent = 'คัดลอกสรุปผลส่งเข้า LINE', 3000);
 };
 
-// ปุ่มอันตรายต้องกดสองครั้ง
-function twice(btn, warn, action) {
-  const label = btn.textContent; let armed;
-  btn.onclick = () => {
-    if (armed) { clearTimeout(armed); armed = null; btn.textContent = label; return action(); }
-    btn.textContent = warn;
-    armed = setTimeout(() => { armed = null; btn.textContent = label; }, 3000);
-  };
-}
-twice($('reset'), 'กดอีกครั้งเพื่อลบทั้งหมด', () => { Store.replaceAll([]); resetForm(); });
-twice($('demo'), 'กดอีกครั้ง (จะแทนที่ข้อมูลเดิม)', () => {
-  Store.replaceAll(['ต้น','ฝน','บอส','มายด์','เจ','แพร','นัท','อุ้ม'].map((name, i) => ({
-    id: 'demo' + i, name,
-    votes: Object.fromEntries(DATES.map((d, j) => [d.id, j === 4 ? 'y' : ['y','n','m','n'][(i * 3 + j) % 4]]))
-  })));
-  resetForm();
-});
-
 renderForm();
-Store.subscribe(list => { people = list; render(); });
+render();
+Store.subscribe(list => { people = list; render(); }, e => say('โหลดข้อมูลไม่สำเร็จ: ' + e.message));
 </script>
 </body>
 </html>
