@@ -6,8 +6,7 @@
 <title>นัดกินข้าว มกราคม 2027</title>
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500&family=Noto+Sans+Thai+Looped:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#fff6ee;--card:#fff;--ink:#3b2418;--sub:#7d6255;--line:#efd9c8;--main:#b83a24;--yes:#2f7d4a;--yesbg:#dcf1e1;--may:#8a5a00;--maybg:#ffedbd;--no:#8d7b72;--nobg:#f2ebe6}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#211713;--card:#2d201a;--ink:#f8e9de;--sub:#c4a999;--line:#4a362c;--main:#ff8a6b;--yes:#8fdba6;--yesbg:#1f4430;--may:#ffd574;--maybg:#4d3a0d;--no:#b3a097;--nobg:#3a2c25}}
+:root{color-scheme:light;--bg:#eef7ff;--card:#fff;--ink:#17364d;--sub:#4d6b82;--line:#c9e2f5;--main:#1d6fa8;--yes:#24734a;--yesbg:#dcf1e1;--may:#805300;--maybg:#ffedbd;--no:#667a89;--nobg:#e8f0f6}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans Thai Looped",sans-serif}
 main{max-width:760px;margin:auto;padding:16px}
@@ -148,7 +147,7 @@ function render() {
   $('table').replaceChildren(head, ...rows.map(r => {
     const top = max && r.yes.length === max;
     const tr = el('tr', '', top ? 'best' : '');
-    tr.append(el('th', (top ? '★ ' : '') + r.label), el('td', r.yes.length, 'count'),
+    tr.append(el('th', (top ? '★ ' : '') + r.label + ' 2027'), el('td', r.yes.length, 'count'),
       ...people.map(p => { const s = p.votes[r.id] || 'n', td = el('td', ICON[s], s); td.title = TEXT[s]; return td; }));
     return tr;
   }));
@@ -182,8 +181,8 @@ document.querySelectorAll('[data-all]').forEach(b => b.onclick = () => {
 $('copy').onclick = async () => {
   const { rows, max, best } = stats();
   const text = ['🍚 สรุปนัดกินข้าว ม.ค. 2027', `ตอบแล้ว ${people.length}/${MAX} คน`,
-    max ? `⭐ วันที่ดีที่สุด: ${best.map(r => r.label).join(', ')} (${max}/${MAX} คน)` : 'ยังไม่มีวันที่มีคนว่าง', '',
-    ...rows.map(r => `${r.label}: ว่าง ${r.yes.length}${r.yes.length ? ` (${r.yes.join(', ')})` : ''}${r.may.length ? ` | ไม่แน่ใจ: ${r.may.join(', ')}` : ''}`)
+    max ? `⭐ วันที่ดีที่สุด: ${best.map(r => r.label + ' 2027').join(', ')} (${max}/${MAX} คน)` : 'ยังไม่มีวันที่มีคนว่าง', '',
+    ...rows.map(r => `${r.label + ' 2027'}: ว่าง ${r.yes.length}${r.yes.length ? ` (${r.yes.join(', ')})` : ''}${r.may.length ? ` | ไม่แน่ใจ: ${r.may.join(', ')}` : ''}`)
   ].join('\n');
   $('out').value = text;
   try { await navigator.clipboard.writeText(text); $('copy').textContent = 'คัดลอกแล้ว ✓'; }
