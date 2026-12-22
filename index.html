@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>นัดกินข้าว มกราคม 2027</title>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500&family=Noto+Sans+Thai+Looped:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff6ee;--card:#fff;--ink:#3b2418;--sub:#7d6255;--line:#efd9c8;--main:#b83a24;--yes:#2f7d4a;--yesbg:#dcf1e1;--may:#8a5a00;--maybg:#ffedbd;--no:#8d7b72;--nobg:#f2ebe6}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#211713;--card:#2d201a;--ink:#f8e9de;--sub:#c4a999;--line:#4a362c;--main:#ff8a6b;--yes:#8fdba6;--yesbg:#1f4430;--may:#ffd574;--maybg:#4d3a0d;--no:#b3a097;--nobg:#3a2c25}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans Thai Looped",sans-serif}
+main{max-width:760px;margin:auto;padding:16px}
+h1,h2{font-family:Mitr,sans-serif;font-weight:500;line-height:1.4;margin:0}
+h1{font-size:1.7rem}h2{font-size:1.25rem;margin:28px 0 10px}
+p{margin:4px 0;color:var(--sub)}
+.hero{display:flex;gap:16px;align-items:center;background:var(--card);border:2px solid var(--main);border-radius:20px;padding:16px;margin-top:14px}
+.hero strong{font:500 1.15rem/1.5 Mitr,sans-serif;display:block}
+.plate{position:relative;flex:0 0 96px;height:96px;display:grid;place-items:center;font:500 1.6rem Mitr,sans-serif}
+.plate i{position:absolute;width:16px;height:16px;border-radius:50%;background:var(--nobg);border:2px solid var(--line);left:40px;top:40px}
+.plate i.on{background:var(--yes);border-color:var(--yes)}
+button,input{font:inherit;color:inherit;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+button{cursor:pointer;padding:6px 14px}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+input{width:100%;padding:8px 14px;font-size:1.05rem}
+.primary{background:var(--main);border-color:var(--main);color:var(--bg);font-weight:600;width:100%;margin-top:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.day{display:grid;grid-template-columns:1fr repeat(3,auto);gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.day button{padding:4px 8px;min-width:58px;font-size:.9rem;color:var(--sub)}
+.day button[aria-pressed=true]{font-weight:600;border:2px solid currentColor}
+.y[aria-pressed=true],td.y{background:var(--yesbg);color:var(--yes)}
+.m[aria-pressed=true],td.m{background:var(--maybg);color:var(--may)}
+.n[aria-pressed=true],td.n{background:var(--nobg);color:var(--no)}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:center}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line)}
+th:first-child{position:sticky;left:0;background:var(--card);text-align:left}
+tr.best th:first-child,tr.best .count{background:var(--main);color:var(--bg)}
+.count{font-weight:600}
+#msg{min-height:1.6em;color:var(--main);font-weight:600}
+textarea{width:100%;min-height:180px;margin-top:8px;font:inherit;color:inherit;background:var(--card)}
+@media (max-width:420px){.day{grid-template-columns:repeat(3,1fr)}.day b{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main>
+  <h1>นัดกินข้าวกัน เดือนมกราคม 2027</h1>
+  <p>ใส่ชื่อ เลือกวันที่ว่าง แล้วกดบันทึก</p>
+  <section class="hero" aria-live="polite">
+    <div class="plate" id="plate"></div>
+    <div><strong id="best"></strong><p id="answered"></p></div>
+  </section>
+
+  <h2 id="formTitle">กรอกวันที่ว่างของคุณ</h2>
+  <input id="name" maxlength="30" placeholder="ชื่อเล่นของคุณ" aria-label="ชื่อ">
+  <div class="row">
+    <button data-all="y">ว่างทุกวัน</button>
+    <button data-all="n">ล้างเป็นไม่ว่างทั้งหมด</button>
+  </div>
+  <div id="days"></div>
+  <button class="primary" id="save">บันทึกวันว่าง</button>
+  <button id="cancel" hidden style="width:100%;margin-top:8px">ยกเลิกการแก้ไข</button>
+  <p id="msg" role="status"></p>
+
+  <h2>ตารางรวม</h2>
+  <p>✓ ว่าง, ? ไม่แน่ใจ, ✕ ไม่ว่าง (เลื่อนตารางไปทางขวาเพื่อดูทุกคน)</p>
+  <div class="wrap"><table id="table"></table></div>
+
+  <h2>แก้ไขคำตอบ</h2>
+  <div class="row" id="people"></div>
+
+  <button class="primary" id="copy">คัดลอกสรุปผลส่งเข้า LINE</button>
+  <textarea id="out" hidden readonly aria-label="ข้อความสรุป"></textarea>
+  <div class="row"><button id="demo">ใส่ข้อมูลตัวอย่าง</button><button id="reset">ลบข้อมูลทั้งหมด</button></div>
+</main>
+<script>
+const MAX = 10, KEY = 'dinner-jan2027';
+const DATES = [2,3,9,10,16,17,23,24,30,31].map(d => {
+  const sat = new Date(2027, 0, d).getDay() === 6;
+  return { id: `2027-01-${String(d).padStart(2,'0')}`, label: `${sat ? 'เสาร์' : 'อาทิตย์'} ${d} ม.ค.` };
+});
+const ICON = { y:'✓', m:'?', n:'✕' }, TEXT = { y:'ว่าง', m:'ไม่แน่ใจ', n:'ไม่ว่าง' };
+
+/* ===== ชั้นเก็บข้อมูล: ถ้าจะต่อ Firebase/Supabase ให้แก้เฉพาะ Store =====
+   ข้อมูล 1 คน = 1 record: { id, name, votes: { "2027-01-02": "y" | "m" | "n" } } */
+let memory = [], notify = () => {};
+const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return memory; } };
+const write = list => {
+  memory = list;
+  try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {}
+  notify(list);
+};
+const Store = {
+  subscribe(cb) {               // เรียก cb ทุกครั้งที่ข้อมูลเปลี่ยน
+    notify = cb; cb(read());
+    addEventListener('storage', () => cb(read()));
+  },
+  async save(p) {
+    const list = read(), i = list.findIndex(x => x.id === p.id);
+    i < 0 ? list.push(p) : list[i] = p;
+    write(list);
+  },
+  async remove(id) { write(read().filter(x => x.id !== id)); },
+  async replaceAll(list) { write(list); }
+};
+
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text ?? ''; if (cls) e.className = cls; return e; };
+const blank = () => Object.fromEntries(DATES.map(d => [d.id, 'n']));
+let people = [], editing = null, draft = blank();
+
+function renderForm() {
+  $('days').replaceChildren(...DATES.map(d => {
+    const row = el('div', '', 'day'); row.append(el('b', d.label));
+    for (const s of ['y','m','n']) {
+      const b = el('button', `${ICON[s]} ${TEXT[s]}`, s);
+      b.setAttribute('aria-pressed', draft[d.id] === s);
+      b.onclick = () => { draft[d.id] = s; [...row.querySelectorAll('button')].forEach(x => x.setAttribute('aria-pressed', x === b)); };
+      row.append(b);
+    }
+    return row;
+  }));
+  $('formTitle').textContent = editing ? 'แก้ไขคำตอบของคุณ' : 'กรอกวันที่ว่างของคุณ';
+  $('cancel').hidden = !editing;
+}
+
+function stats() {
+  const rows = DATES.map(d => ({ ...d,
+    yes: people.filter(p => p.votes[d.id] === 'y').map(p => p.name),
+    may: people.filter(p => p.votes[d.id] === 'm').map(p => p.name) }));
+  const max = Math.max(...rows.map(r => r.yes.length));
+  return { rows, max, best: max ? rows.filter(r => r.yes.length === max) : [] };
+}
+
+function render() {
+  const { rows, max, best } = stats();
+  $('best').textContent = max
+    ? `วันที่ว่างตรงกันมากที่สุด: ${best.map(r => r.label + ' 2027').join(', ')} (${max}/${MAX} คน)`
+    : 'ยังไม่มีวันที่มีคนว่าง มาเริ่มกรอกกัน';
+  $('answered').textContent = `ตอบแล้ว ${people.length}/${MAX} คน` + (best.length > 1 ? ' (คะแนนเท่ากันหลายวัน)' : '');
+  $('plate').replaceChildren(String(max), ...Array.from({ length: MAX }, (_, i) => {
+    const dot = el('i', '', i < max ? 'on' : ''), a = i * 2 * Math.PI / MAX - Math.PI / 2;
+    dot.style.transform = `translate(${40 * Math.cos(a)}px,${40 * Math.sin(a)}px)`;
+    return dot;
+  }));
+
+  const head = el('tr');
+  head.append(el('th', 'วันที่'), el('th', 'ว่าง'), ...people.map(p => el('th', p.name)));
+  head.children[1].style.minWidth = '56px';
+  $('table').replaceChildren(head, ...rows.map(r => {
+    const top = max && r.yes.length === max;
+    const tr = el('tr', '', top ? 'best' : '');
+    tr.append(el('th', (top ? '★ ' : '') + r.label), el('td', r.yes.length, 'count'),
+      ...people.map(p => { const s = p.votes[r.id] || 'n', td = el('td', ICON[s], s); td.title = TEXT[s]; return td; }));
+    return tr;
+  }));
+
+  $('people').replaceChildren(...(people.length ? people.map(p => {
+    const b = el('button', `✎ ${p.name}`);
+    b.onclick = () => { editing = p.id; draft = { ...blank(), ...p.votes }; $('name').value = p.name; renderForm(); $('formTitle').scrollIntoView(); };
+    return b;
+  }) : [el('p', 'ยังไม่มีใครตอบ')]));
+}
+
+function resetForm() { editing = null; draft = blank(); $('name').value = ''; renderForm(); }
+const say = t => $('msg').textContent = t;
+
+$('save').onclick = async () => {
+  const name = $('name').value.trim();
+  people = read();
+  if (!name) { say('กรุณาใส่ชื่อก่อนบันทึก'); return $('name').focus(); }
+  if (people.some(p => p.id !== editing && p.name.toLowerCase() === name.toLowerCase()))
+    return say('มีชื่อนี้แล้ว ถ้าเป็นคุณให้กดชื่อที่ "แก้ไขคำตอบ" หรือใช้ชื่ออื่น');
+  if (!editing && people.length >= MAX) return say('ครบ 10 คนแล้ว');
+  try {
+    await Store.save({ id: editing || Date.now().toString(36) + Math.random().toString(36).slice(2), name, votes: { ...draft } });
+    resetForm(); say(`บันทึกของ ${name} แล้ว`);
+  } catch { say('บันทึกไม่สำเร็จ ลองกดอีกครั้ง'); }
+};
+$('cancel').onclick = () => { resetForm(); say(''); };
+document.querySelectorAll('[data-all]').forEach(b => b.onclick = () => {
+  DATES.forEach(d => draft[d.id] = b.dataset.all); renderForm();
+});
+
+$('copy').onclick = async () => {
+  const { rows, max, best } = stats();
+  const text = ['🍚 สรุปนัดกินข้าว ม.ค. 2027', `ตอบแล้ว ${people.length}/${MAX} คน`,
+    max ? `⭐ วันที่ดีที่สุด: ${best.map(r => r.label).join(', ')} (${max}/${MAX} คน)` : 'ยังไม่มีวันที่มีคนว่าง', '',
+    ...rows.map(r => `${r.label}: ว่าง ${r.yes.length}${r.yes.length ? ` (${r.yes.join(', ')})` : ''}${r.may.length ? ` | ไม่แน่ใจ: ${r.may.join(', ')}` : ''}`)
+  ].join('\n');
+  $('out').value = text;
+  try { await navigator.clipboard.writeText(text); $('copy').textContent = 'คัดลอกแล้ว ✓'; }
+  catch { $('out').hidden = false; $('out').select(); $('copy').textContent = 'กดค้างที่ข้อความด้านล่างเพื่อคัดลอก'; }
+  setTimeout(() => $('copy').textContent = 'คัดลอกสรุปผลส่งเข้า LINE', 3000);
+};
+
+// ปุ่มอันตรายต้องกดสองครั้ง
+function twice(btn, warn, action) {
+  const label = btn.textContent; let armed;
+  btn.onclick = () => {
+    if (armed) { clearTimeout(armed); armed = null; btn.textContent = label; return action(); }
+    btn.textContent = warn;
+    armed = setTimeout(() => { armed = null; btn.textContent = label; }, 3000);
+  };
+}
+twice($('reset'), 'กดอีกครั้งเพื่อลบทั้งหมด', () => { Store.replaceAll([]); resetForm(); });
+twice($('demo'), 'กดอีกครั้ง (จะแทนที่ข้อมูลเดิม)', () => {
+  Store.replaceAll(['ต้น','ฝน','บอส','มายด์','เจ','แพร','นัท','อุ้ม'].map((name, i) => ({
+    id: 'demo' + i, name,
+    votes: Object.fromEntries(DATES.map((d, j) => [d.id, j === 4 ? 'y' : ['y','n','m','n'][(i * 3 + j) % 4]]))
+  })));
+  resetForm();
+});
+
+renderForm();
+Store.subscribe(list => { people = list; render(); });
+</script>
+</body>
+</html>
